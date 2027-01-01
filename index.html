@@ -1,0 +1,1924 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Artscanner — Museum Art Scanner & Collection</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            gallery: {
+              bg: '#F8F8F6',
+              card: '#FFFFFF',
+              soft: '#F2F2F0',
+              border: '#E5E5E1',
+              charcoal: '#1A1A1A',
+              muted: '#71717A',
+              slate: '#3E5678',
+              navy: '#2C3E50'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            serif: ['Playfair Display', 'Georgia', 'serif']
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    body {
+      background-color: #EAEAE6;
+      color: #1A1A1A;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .modal-enter {
+      animation: modalUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes modalUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .scan-bracket {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      border-color: rgba(255, 255, 255, 0.9);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center">
+  <!-- App Shell Container (Mobile-first centered frame on desktop) -->
+  <div class="w-full max-w-[480px] min-h-screen bg-gallery-bg relative shadow-2xl flex flex-col overflow-x-hidden">
+
+    <!-- ==================== TAB 1: HOME (首頁) ==================== -->
+    <main id="tab-home" class="tab-content flex-1 pb-24">
+      <!-- Top Bar over Hero -->
+      <div class="relative w-full h-[380px] overflow-hidden bg-[#141414]">
+        <img
+          id="hero-img"
+          src="https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Eug%C3%A8ne_Delacroix_-_Christ_Asleep_during_the_Tempest_-_1929.100.131_-_Metropolitan_Museum_of_Art.jpg/1024px-Eug%C3%A8ne_Delacroix_-_Christ_Asleep_during_the_Tempest_-_1929.100.131_-_Metropolitan_Museum_of_Art.jpg"
+          onerror="this.src='https://placehold.co/800x600/1E293B/FFFFFF?text=Artwork+of+the+Day'"
+          alt="Christ Asleep during the Tempest"
+          class="w-full h-full object-cover opacity-85"
+        />
+        <div class="absolute inset-0 bg-gradient-to-b from-black/55 via-black/15 to-black/80"></div>
+
+        <!-- Floating Header -->
+        <header class="absolute top-0 left-0 right-0 flex items-center justify-between px-5 pt-5">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-white"></span>
+            <h1 class="font-sans font-bold text-2xl tracking-tight text-white">Artscanner</h1>
+          </div>
+          <button
+            onclick="openSettingsModal()"
+            class="w-10 h-10 rounded-full bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center text-white hover:bg-white/25 transition"
+            aria-label="設定"
+          >
+            <i data-lucide="settings" class="w-5 h-5"></i>
+          </button>
+        </header>
+
+        <!-- Artwork of the Day Info -->
+        <div
+          onclick="openArtworkDetailById('hero-delacroix')"
+          class="absolute bottom-10 left-5 right-5 cursor-pointer group"
+        >
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <span class="inline-block px-2.5 py-1 rounded-full bg-white/20 backdrop-blur-md text-[10px] font-semibold tracking-wider text-white uppercase">
+              今日畫作 · Artwork of the Day
+            </span>
+            <button
+              id="hero-refresh-btn"
+              type="button"
+              onclick="event.stopPropagation(); refreshDailyArtwork(true);"
+              class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/40 hover:bg-black/60 backdrop-blur-md text-[10px] font-medium text-white border border-white/20 transition"
+              title="換一幅 AI 推薦畫作"
+            >
+              <i id="hero-refresh-icon" data-lucide="refresh-cw" class="w-3 h-3"></i>
+              <span>換一幅</span>
+            </button>
+          </div>
+          <h2 id="hero-title-en" class="font-serif font-bold text-[26px] leading-tight text-white group-hover:underline">
+            Christ Asleep during the Tempest
+          </h2>
+          <p id="hero-title-orig" class="text-xs text-white/80 italic mt-0.5">Le Christ sur le lac de Génésareth</p>
+          <p id="hero-meta" class="text-xs text-white/90 mt-1.5 font-medium">
+            Eugène Delacroix, c. 1853 · Metropolitan Museum of Art
+          </p>
+        </div>
+      </div>
+
+      <!-- Overlapping Rounded Sheet Body -->
+      <div class="relative -mt-6 bg-gallery-bg rounded-t-[28px] px-5 pt-6">
+        <!-- Recent Scans Section -->
+        <section class="mb-7">
+          <div class="flex items-center justify-between mb-3.5">
+            <h3 class="text-lg font-bold text-gallery-charcoal tracking-tight">最近掃描</h3>
+            <button onclick="switchTab('collection')" class="text-xs font-semibold text-gallery-slate hover:underline">
+              檢視全部
+            </button>
+          </div>
+          <div id="home-recent-scans" class="flex gap-3.5 overflow-x-auto no-scrollbar pb-2">
+            <!-- Populated by JS -->
+          </div>
+        </section>
+
+        <!-- AI Status Banner -->
+        <section class="mb-7">
+          <div class="bg-gallery-card border border-gallery-border rounded-[18px] p-4 flex items-center justify-between shadow-sm">
+            <div class="flex items-center gap-3.5">
+              <div class="w-10 h-10 rounded-full bg-gallery-bg border border-gallery-border flex items-center justify-center text-gallery-slate shrink-0">
+                <i id="home-sync-icon" data-lucide="sparkles" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h4 id="home-sync-title" class="text-[14px] font-semibold text-gallery-charcoal">AI 視覺識別引擎</h4>
+                <p id="home-sync-desc" class="text-xs text-gallery-muted">點擊設定貼上你的 Gemini / OpenAI / Claude API Key</p>
+              </div>
+            </div>
+            <button
+              onclick="openSettingsModal()"
+              class="px-4 py-2 rounded-full bg-gallery-navy text-white text-xs font-semibold hover:bg-slate-700 transition shrink-0"
+            >
+              設定
+            </button>
+          </div>
+        </section>
+
+        <!-- Nearby Museums Section -->
+        <section class="mb-6">
+          <div class="flex items-center justify-between mb-3.5">
+            <h3 class="text-lg font-bold text-gallery-charcoal tracking-tight">附近的博物館</h3>
+            <button
+              id="gps-locate-btn"
+              onclick="locateNearbyMuseums()"
+              class="flex items-center gap-1 px-3 py-1.5 rounded-full bg-gallery-card border border-gallery-border text-[11px] font-semibold text-gallery-slate hover:bg-gallery-soft transition"
+            >
+              <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+              <span>使用 GPS</span>
+            </button>
+          </div>
+          <div id="nearby-museums-list" class="flex gap-3 overflow-x-auto no-scrollbar pb-2">
+            <!-- Populated by JS -->
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- ==================== TAB 2: SCAN (掃描) ==================== -->
+    <main id="tab-scan" class="tab-content hidden flex-1 bg-[#141414] text-white flex flex-col pb-24 relative">
+      <!-- Top Header -->
+      <header class="flex items-center justify-between px-5 pt-5 pb-3 z-10">
+        <span class="w-9"></span>
+        <h2 class="text-[16px] font-semibold tracking-wide">拍攝作品</h2>
+        <button onclick="openSettingsModal()" class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-white">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </button>
+      </header>
+
+      <!-- Camera Viewfinder -->
+      <div class="relative flex-1 mx-4 my-2 rounded-[24px] overflow-hidden bg-black flex items-center justify-center min-h-[420px]">
+        <video id="camera-video" autoplay playsinline class="hidden w-full h-full object-cover"></video>
+        <canvas id="camera-canvas" class="hidden"></canvas>
+
+        <!-- Placeholder when camera unavailable -->
+        <div id="camera-placeholder" class="flex flex-col items-center justify-center text-center px-6 py-10">
+          <div class="w-16 h-16 rounded-full bg-white/10 flex items-center justify-center mb-4">
+            <i data-lucide="camera" class="w-8 h-8 text-white/70"></i>
+          </div>
+          <p class="text-sm font-medium text-white/90">對準藝術館畫作並拍攝</p>
+          <p class="text-xs text-white/50 mt-1.5 leading-relaxed">或點擊下方「上傳」從相簿選擇照片<br/>由 AI 即時分析英文＋原文資料與雙語賞析</p>
+          <button
+            onclick="startCamera(true)"
+            class="mt-5 px-5 py-2.5 rounded-full bg-white/15 border border-white/25 text-xs font-semibold hover:bg-white/25 transition"
+          >
+            開啟相機鏡頭
+          </button>
+        </div>
+
+        <!-- Crop Corner Brackets -->
+        <div class="pointer-events-none absolute inset-6">
+          <div class="scan-bracket top-0 left-0 border-t-2 border-l-2 rounded-tl-md"></div>
+          <div class="scan-bracket top-0 right-0 border-t-2 border-r-2 rounded-tr-md"></div>
+          <div class="scan-bracket bottom-0 left-0 border-b-2 border-l-2 rounded-bl-md"></div>
+          <div class="scan-bracket bottom-0 right-0 border-b-2 border-r-2 rounded-br-md"></div>
+        </div>
+
+        <!-- Zoom Level Pills -->
+        <div class="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-black/50 backdrop-blur-md px-2 py-1.5 rounded-full">
+          <button id="zoom-0.5" onclick="setZoomLevel('0.5')" class="zoom-btn w-8 h-8 rounded-full text-[11px] font-semibold text-white/75 hover:text-white transition">0.5</button>
+          <button id="zoom-1x" onclick="setZoomLevel('1x')" class="zoom-btn w-8 h-8 rounded-full text-[11px] font-semibold bg-white text-black shadow-sm transition">1x</button>
+          <button id="zoom-3" onclick="setZoomLevel('3')" class="zoom-btn w-8 h-8 rounded-full text-[11px] font-semibold text-white/75 hover:text-white transition">3</button>
+        </div>
+
+        <!-- Loading AI Analysis Overlay -->
+        <div id="scan-loading-overlay" class="hidden absolute inset-0 bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center px-6 text-center z-20">
+          <img id="scan-preview-img" src="" alt="Preview" class="w-32 h-32 rounded-[16px] object-cover border border-white/25 mb-5 shadow-xl" />
+          <div class="w-8 h-8 border-2 border-white/25 border-t-white rounded-full animate-spin mb-3"></div>
+          <p class="text-sm font-semibold text-white">AI 正在識別畫作...</p>
+          <p class="text-xs text-white/60 mt-1">分析構圖、畫家、年份與雙語賞析</p>
+        </div>
+      </div>
+
+      <!-- Shutter Controls -->
+      <div class="flex items-center justify-between px-10 py-5">
+        <label for="file-upload-input" class="flex flex-col items-center gap-1 cursor-pointer text-white/85 hover:text-white transition">
+          <div class="w-12 h-12 rounded-[14px] bg-white/15 border border-white/20 flex items-center justify-center">
+            <i data-lucide="image-plus" class="w-5 h-5"></i>
+          </div>
+          <span class="text-[11px] font-medium">上傳</span>
+        </label>
+        <input id="file-upload-input" type="file" accept="image/*" class="hidden" onchange="handleFileUpload(event)" />
+        <input id="camera-capture-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleFileUpload(event)" />
+
+        <button
+          onclick="handleShutterClick()"
+          class="w-[74px] h-[74px] rounded-full border-4 border-white p-1.5 hover:scale-95 transition active:scale-90"
+          aria-label="拍攝"
+        >
+          <div class="w-full h-full rounded-full bg-white"></div>
+        </button>
+
+        <button onclick="openSettingsModal()" class="flex flex-col items-center gap-1 text-white/85 hover:text-white transition">
+          <div class="w-12 h-12 rounded-[14px] bg-white/15 border border-white/20 flex items-center justify-center">
+            <i data-lucide="sparkles" class="w-5 h-5"></i>
+          </div>
+          <span class="text-[11px] font-medium">模型</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- ==================== TAB 3: COLLECTION (收藏) ==================== -->
+    <main id="tab-collection" class="tab-content hidden flex-1 px-5 pt-6 pb-24">
+      <!-- Header -->
+      <div class="flex items-center justify-between mb-5">
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-[14px] bg-gallery-navy text-white flex items-center justify-center shadow-sm">
+            <i data-lucide="library" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h2 class="text-xl font-bold text-gallery-charcoal tracking-tight">你的博物館</h2>
+            <p id="collection-count" class="text-xs text-gallery-muted mt-0.5">0 作品</p>
+          </div>
+        </div>
+        <button onclick="openSettingsModal()" class="w-10 h-10 rounded-full bg-gallery-soft border border-gallery-border flex items-center justify-center text-gallery-charcoal">
+          <i data-lucide="settings" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Segmented Sub-tabs -->
+      <div class="flex bg-[#EAEAE6] p-1 rounded-[14px] mb-4">
+        <button id="subtab-library" onclick="setCollectionSubTab('library')" class="subtab-btn flex-1 py-2 text-xs font-semibold rounded-[11px] bg-white text-gallery-charcoal shadow-sm transition">作品庫</button>
+        <button id="subtab-visits" onclick="setCollectionSubTab('visits')" class="subtab-btn flex-1 py-2 text-xs font-medium rounded-[11px] text-gallery-muted transition">參觀</button>
+        <button id="subtab-sets" onclick="setCollectionSubTab('sets')" class="subtab-btn flex-1 py-2 text-xs font-medium rounded-[11px] text-gallery-muted transition">收藏集</button>
+      </div>
+
+      <!-- Library View -->
+      <div id="collection-library-view">
+        <!-- Search & View Controls -->
+        <div class="flex items-center gap-2 mb-4">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-gallery-muted absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input
+              id="collection-search"
+              type="text"
+              oninput="renderCollection()"
+              placeholder="搜尋畫名、藝術家或博物館..."
+              class="w-full pl-9 pr-3 py-2 bg-gallery-card border border-gallery-border rounded-[12px] text-xs text-gallery-charcoal focus:outline-none focus:border-gallery-slate"
+            />
+          </div>
+          <button onclick="toggleSortOrder()" class="w-9 h-9 rounded-[12px] bg-gallery-card border border-gallery-border flex items-center justify-center text-gallery-charcoal hover:bg-gallery-soft transition" aria-label="排序">
+            <i data-lucide="arrow-down-up" class="w-4 h-4"></i>
+          </button>
+          <button onclick="toggleCollectionView()" class="w-9 h-9 rounded-[12px] bg-gallery-card border border-gallery-border flex items-center justify-center text-gallery-charcoal hover:bg-gallery-soft transition" aria-label="切換檢視">
+            <i id="view-toggle-icon" data-lucide="layout-grid" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div id="collection-items-container" class="flex flex-col gap-3">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Other Sub-tabs Placeholder -->
+      <div id="collection-other-view" class="hidden py-14 text-center">
+        <div class="w-14 h-14 rounded-full bg-gallery-soft border border-gallery-border mx-auto flex items-center justify-center text-gallery-muted mb-3">
+          <i data-lucide="folder-open" class="w-6 h-6"></i>
+        </div>
+        <p id="other-view-title" class="text-sm font-semibold text-gallery-charcoal">你的參觀紀錄</p>
+        <p class="text-xs text-gallery-muted mt-1">未來掃描更多作品時將自動依日期與藝術館分類</p>
+      </div>
+    </main>
+
+    <!-- ==================== TAB 4: DISCOVER (發現) ==================== -->
+    <main id="tab-discover" class="tab-content hidden flex-1 px-5 pt-6 pb-24">
+      <div class="flex items-center justify-between mb-1">
+        <h2 class="text-2xl font-bold text-gallery-charcoal tracking-tight">發現</h2>
+        <button onclick="openSettingsModal()" class="w-10 h-10 rounded-full bg-gallery-soft border border-gallery-border flex items-center justify-center text-gallery-charcoal">
+          <i data-lucide="settings" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-gallery-muted mb-4">搜尋特定博物館的目前展覽，或探索熱門藝術品。</p>
+
+      <!-- Search Specific Museum Exhibitions -->
+      <div class="bg-gallery-card border border-gallery-border rounded-[18px] p-3.5 mb-5 shadow-sm">
+        <label for="museum-search-input" class="block text-[11px] font-semibold text-gallery-charcoal mb-2">搜尋博物館正在展出的畫作與展覽</label>
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <i data-lucide="landmark" class="w-4 h-4 text-gallery-muted absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input
+              id="museum-search-input"
+              type="text"
+              onkeydown="if(event.key==='Enter') searchMuseumExhibitions()"
+              placeholder="例如：Tokyo National Museum、M+、Louvre..."
+              class="w-full pl-9 pr-3 py-2 bg-gallery-bg border border-gallery-border rounded-[12px] text-xs text-gallery-charcoal focus:outline-none focus:border-gallery-slate"
+            />
+          </div>
+          <button
+            onclick="searchMuseumExhibitions()"
+            class="px-4 py-2 rounded-[12px] bg-gallery-navy text-white text-xs font-semibold hover:bg-slate-700 transition shrink-0"
+          >
+            搜尋
+          </button>
+        </div>
+        <div id="museum-search-quick" class="flex gap-1.5 overflow-x-auto no-scrollbar mt-2.5">
+          <button onclick="quickOpenMuseum('Tokyo National Museum')" class="px-2.5 py-1 rounded-full bg-gallery-soft text-[10px] font-medium text-gallery-charcoal shrink-0 hover:bg-gallery-border transition">東京國立博物館</button>
+          <button onclick="quickOpenMuseum('Mori Art Museum')" class="px-2.5 py-1 rounded-full bg-gallery-soft text-[10px] font-medium text-gallery-charcoal shrink-0 hover:bg-gallery-border transition">森美術館</button>
+          <button onclick="quickOpenMuseum('Hong Kong Museum of Art')" class="px-2.5 py-1 rounded-full bg-gallery-soft text-[10px] font-medium text-gallery-charcoal shrink-0 hover:bg-gallery-border transition">香港藝術館</button>
+          <button onclick="quickOpenMuseum('M+ Museum')" class="px-2.5 py-1 rounded-full bg-gallery-soft text-[10px] font-medium text-gallery-charcoal shrink-0 hover:bg-gallery-border transition">M+</button>
+        </div>
+      </div>
+
+      <div class="flex bg-[#EAEAE6] p-1 rounded-[14px] mb-5">
+        <button id="disc-30d" onclick="setDiscoverRange('30d')" class="flex-1 py-2 text-xs font-semibold rounded-[11px] bg-white text-gallery-charcoal shadow-sm transition">過去 30 天</button>
+        <button id="disc-all" onclick="setDiscoverRange('all')" class="flex-1 py-2 text-xs font-medium rounded-[11px] text-gallery-muted transition">全部時間</button>
+      </div>
+
+      <h3 class="text-base font-bold text-gallery-charcoal mb-3.5">熱門藝術品</h3>
+      <div id="discover-list" class="flex flex-col gap-4">
+        <!-- Populated by JS -->
+      </div>
+    </main>
+
+    <!-- ==================== BOTTOM NAVIGATION BAR ==================== -->
+    <nav class="fixed bottom-0 w-full max-w-[480px] bg-white/95 backdrop-blur-md border-t border-gallery-border px-4 py-2.5 flex items-center justify-around z-30">
+      <button id="nav-home" onclick="switchTab('home')" class="nav-btn flex flex-col items-center gap-1 text-gallery-charcoal px-4 py-1">
+        <i data-lucide="home" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold">首頁</span>
+      </button>
+      <button id="nav-scan" onclick="switchTab('scan')" class="nav-btn flex flex-col items-center gap-1 text-gallery-muted px-4 py-1">
+        <i data-lucide="camera" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold">掃描</span>
+      </button>
+      <button id="nav-collection" onclick="switchTab('collection')" class="nav-btn flex flex-col items-center gap-1 text-gallery-muted px-4 py-1">
+        <i data-lucide="library" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold">收藏</span>
+      </button>
+      <button id="nav-discover" onclick="switchTab('discover')" class="nav-btn flex flex-col items-center gap-1 text-gallery-muted px-4 py-1">
+        <i data-lucide="compass" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold">發現</span>
+      </button>
+    </nav>
+
+    <!-- ==================== ARTWORK DETAIL MODAL ==================== -->
+    <div id="artwork-modal" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-end sm:items-center justify-center">
+      <div class="modal-enter bg-gallery-bg w-full max-w-[480px] max-h-[92vh] overflow-y-auto rounded-t-[26px] sm:rounded-[26px] shadow-2xl border border-gallery-border">
+        <div class="relative w-full h-64 bg-[#1A1A1A]">
+          <img id="modal-img" src="" alt="Artwork" class="w-full h-full object-cover" />
+          <button onclick="closeArtworkModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/50 backdrop-blur-md text-white flex items-center justify-center hover:bg-black/70 transition">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+          <span id="modal-museum" class="absolute bottom-3 left-4 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md text-[10px] font-medium text-white"></span>
+          <!-- Image Toggle (My Photo vs Official Image) -->
+          <div id="modal-img-toggle" class="absolute bottom-3 right-4 flex items-center bg-black/55 backdrop-blur-md rounded-full p-0.5 text-[10px] font-medium text-white">
+            <button id="toggle-user-img" onclick="switchModalImage('user')" class="px-2.5 py-1 rounded-full bg-white text-black transition">我的相片</button>
+            <button id="toggle-official-img" onclick="switchModalImage('official')" class="px-2.5 py-1 rounded-full text-white/80 hover:text-white transition">官方原圖</button>
+          </div>
+        </div>
+
+        <div class="p-5 space-y-4">
+          <!-- Title (English + Chinese + Original) -->
+          <div>
+            <h3 id="modal-title-en" class="font-serif font-bold text-2xl text-gallery-charcoal leading-tight"></h3>
+            <p id="modal-title-zh" class="text-sm font-semibold text-gallery-slate mt-0.5"></p>
+            <p id="modal-title-orig" class="text-xs text-gallery-muted italic mt-0.5"></p>
+          </div>
+
+          <!-- Artist (English + Chinese + Original) & Year -->
+          <div class="flex items-center justify-between bg-gallery-card border border-gallery-border rounded-[14px] px-4 py-3">
+            <div>
+              <p id="modal-artist-en" class="text-sm font-semibold text-gallery-charcoal"></p>
+              <p id="modal-artist-zh" class="text-xs text-gallery-slate"></p>
+              <p id="modal-artist-orig" class="text-[11px] text-gallery-muted italic"></p>
+            </div>
+            <span id="modal-year" class="px-2.5 py-1 rounded-full bg-gallery-soft text-xs font-semibold text-gallery-slate"></span>
+          </div>
+
+          <!-- Photo Date & Museum Cross-Reference -->
+          <div class="bg-gallery-card border border-gallery-border rounded-[14px] p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-3">
+              <label for="modal-photo-date" class="text-[11px] font-semibold text-gallery-charcoal shrink-0">拍攝日期 (Photo Date)</label>
+              <input
+                id="modal-photo-date"
+                type="date"
+                class="px-2.5 py-1 bg-gallery-bg border border-gallery-border rounded-[8px] text-xs text-gallery-charcoal focus:outline-none focus:border-gallery-slate"
+              />
+            </div>
+            <div class="pt-2 border-t border-gallery-border space-y-1.5 text-xs">
+              <div class="flex items-start justify-between gap-2">
+                <span class="text-gallery-muted shrink-0">目前典藏館</span>
+                <span id="modal-current-museum" class="font-semibold text-gallery-charcoal text-right"></span>
+              </div>
+              <div class="flex items-start justify-between gap-2">
+                <span class="text-gallery-muted shrink-0">推測拍攝館</span>
+                <span id="modal-visited-museum" class="font-medium text-gallery-slate text-right"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Official Image URL Input -->
+          <div class="bg-gallery-card border border-gallery-border rounded-[14px] p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <label for="modal-official-url" class="text-[11px] font-semibold text-gallery-charcoal">官方高清參考圖網址 (Optional)</label>
+              <button type="button" onclick="searchOfficialImage()" class="text-[11px] font-semibold text-gallery-slate hover:underline flex items-center gap-1">
+                <i data-lucide="search" class="w-3 h-3"></i>
+                <span>搜尋網上圖片</span>
+              </button>
+            </div>
+            <input
+              id="modal-official-url"
+              type="url"
+              oninput="updateOfficialImagePreview()"
+              placeholder="貼上 Wikimedia / 博物館高清圖片網址..."
+              class="w-full px-3 py-2 bg-gallery-bg border border-gallery-border rounded-[10px] text-xs text-gallery-charcoal focus:outline-none focus:border-gallery-slate"
+            />
+          </div>
+
+          <!-- Bilingual Descriptions -->
+          <div class="space-y-3 bg-gallery-card border border-gallery-border rounded-[14px] p-4">
+            <div>
+              <p class="text-[10px] font-bold tracking-wider text-gallery-slate uppercase mb-1">中文賞析</p>
+              <p id="modal-desc-zh" class="text-[13px] leading-relaxed text-gallery-charcoal"></p>
+            </div>
+            <div class="pt-3 border-t border-gallery-border">
+              <p class="text-[10px] font-bold tracking-wider text-gallery-slate uppercase mb-1">English Description</p>
+              <p id="modal-desc-en" class="text-xs leading-relaxed text-gallery-muted"></p>
+            </div>
+          </div>
+
+          <!-- Personal Viewing Notes -->
+          <div>
+            <label for="modal-notes" class="block text-xs font-semibold text-gallery-charcoal mb-1.5">觀展筆記 (Personal Notes)</label>
+            <textarea
+              id="modal-notes"
+              rows="2"
+              placeholder="記低當時喺藝術館睇到呢幅畫嘅感受..."
+              class="w-full px-3.5 py-2.5 bg-gallery-card border border-gallery-border rounded-[12px] text-xs text-gallery-charcoal focus:outline-none focus:border-gallery-slate resize-none"
+            ></textarea>
+          </div>
+
+          <!-- Actions -->
+          <div class="flex items-center gap-2.5 pt-1 pb-2">
+            <button
+              id="modal-save-btn"
+              onclick="saveCurrentModalArtwork()"
+              class="flex-1 py-3 rounded-full bg-gallery-navy text-white text-xs font-semibold hover:bg-slate-700 transition flex items-center justify-center gap-2"
+            >
+              <i data-lucide="bookmark-check" class="w-4 h-4"></i>
+              <span id="modal-save-label">儲存至收藏</span>
+            </button>
+            <button
+              id="modal-delete-btn"
+              onclick="deleteCurrentModalArtwork()"
+              class="hidden px-4 py-3 rounded-full border border-red-200 bg-red-50 text-red-600 text-xs font-semibold hover:bg-red-100 transition"
+              aria-label="移除收藏"
+            >
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SETTINGS & ACCOUNT MODAL ==================== -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center">
+      <div class="modal-enter bg-gallery-bg w-full max-w-[480px] max-h-[90vh] overflow-y-auto rounded-t-[26px] sm:rounded-[26px] p-6 shadow-2xl border border-gallery-border space-y-5">
+        <div class="flex items-center justify-between">
+          <h3 class="font-serif font-bold text-xl text-gallery-charcoal">設定與 AI 接口</h3>
+          <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-full bg-[#ECECE8] flex items-center justify-center text-gallery-charcoal">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Multi-Provider BYOK AI Configuration Card -->
+        <div class="bg-gallery-card border border-gallery-border rounded-[16px] p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span id="sync-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+              <span id="sync-status-text" class="text-xs font-semibold text-gallery-charcoal">尚未設定 API Key</span>
+            </div>
+            <span class="text-[11px] text-gallery-muted">BYOK 直連</span>
+          </div>
+
+          <!-- Provider Selector -->
+          <div>
+            <label for="ai-provider" class="block text-[11px] font-semibold text-gallery-charcoal mb-1">AI 服務商 (Provider)</label>
+            <select
+              id="ai-provider"
+              onchange="handleProviderChange()"
+              class="w-full px-3 py-2 bg-gallery-bg border border-gallery-border rounded-[10px] text-xs text-gallery-charcoal focus:outline-none focus:border-gallery-slate"
+            >
+              <option value="gemini">Google Gemini</option>
+              <option value="openai">OpenAI (GPT-4o)</option>
+              <option value="claude">Anthropic Claude</option>
+            </select>
+          </div>
+
+          <!-- Model Selector -->
+          <div>
+            <label for="ai-model" class="block text-[11px] font-semibold text-gallery-charcoal mb-1">模型 (Model)</label>
+            <select
+              id="ai-model"
+              onchange="saveApiSettings()"
+              class="w-full px-3 py-2 bg-gallery-bg border border-gallery-border rounded-[10px] text-xs text-gallery-charcoal focus:outline-none focus:border-gallery-slate"
+            >
+              <!-- Populated dynamically -->
+            </select>
+          </div>
+
+          <!-- API Key Input -->
+          <div>
+            <label for="ai-api-key" class="block text-[11px] font-semibold text-gallery-charcoal mb-1">API Key（只會儲存喺你本機瀏覽器）</label>
+            <div class="relative flex items-center">
+              <input
+                id="ai-api-key"
+                type="password"
+                oninput="saveApiSettings()"
+                placeholder="貼上你的 API Key..."
+                class="w-full pl-3 pr-10 py-2 bg-gallery-bg border border-gallery-border rounded-[10px] text-xs text-gallery-charcoal focus:outline-none focus:border-gallery-slate"
+              />
+              <button
+                type="button"
+                onclick="toggleApiKeyVisibility()"
+                class="absolute right-2.5 text-gallery-muted hover:text-gallery-charcoal"
+                aria-label="顯示或隱藏 API Key"
+              >
+                <i id="api-key-eye" data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Test Connection Button + Feedback -->
+          <div class="space-y-2">
+            <button
+              id="test-api-btn"
+              onclick="testAiConnection()"
+              class="w-full py-2.5 rounded-full border border-gallery-border bg-white text-gallery-charcoal text-xs font-semibold hover:bg-neutral-50 transition flex items-center justify-center gap-2"
+            >
+              <i data-lucide="wifi" class="w-4 h-4"></i>
+              <span>測試連線 (Test Connection)</span>
+            </button>
+            <p id="test-api-result" class="hidden text-[11px] px-3 py-2 rounded-[10px]"></p>
+          </div>
+
+          <p class="text-[11px] text-gallery-muted leading-relaxed pt-1 border-t border-gallery-border">
+            如何取得免費 Gemini API Key？前往 <span class="font-semibold text-gallery-slate">aistudio.google.com</span> 登入 Google 帳號，點選「Get API key」建立後貼上即可使用。
+          </p>
+        </div>
+
+        <!-- Backup Export / Import for Google Drive -->
+        <div class="bg-gallery-card border border-gallery-border rounded-[16px] p-4 space-y-2.5">
+          <p class="text-xs font-semibold text-gallery-charcoal">資料備份與還原 (Google Drive 相容)</p>
+          <p class="text-[11px] text-gallery-muted leading-relaxed">
+            所有畫作與筆記會即時儲存於你的瀏覽器本機資料庫（<code class="text-[10px]">localStorage</code>）。你可以一鍵匯出 <code class="text-[10px]">.json</code> 檔案手動上傳至 Google Drive 永久備份，或隨時匯入還原。
+          </p>
+          <div class="flex gap-2.5 pt-1">
+            <button
+              onclick="exportCollectionBackup()"
+              class="flex-1 py-2.5 rounded-full bg-gallery-navy text-white text-xs font-semibold hover:bg-slate-700 transition flex items-center justify-center gap-1.5"
+            >
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>匯出備份</span>
+            </button>
+            <label class="flex-1 py-2.5 rounded-full border border-gallery-border bg-white text-gallery-charcoal text-xs font-semibold hover:bg-neutral-50 transition flex items-center justify-center gap-1.5 cursor-pointer">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              <span>匯入還原</span>
+              <input type="file" accept="application/json" class="hidden" onchange="importCollectionBackup(event)" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Google Drive OAuth Auto-Sync Module (GIS) -->
+        <div class="bg-gallery-card border border-gallery-border rounded-[16px] p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-semibold text-gallery-charcoal">Google Drive 自動同步（正式網址用）</p>
+            <span id="gdrive-status-badge" class="px-2 py-0.5 rounded-full bg-gallery-soft text-[10px] font-semibold text-gallery-muted">未連線</span>
+          </div>
+          <p class="text-[11px] text-gallery-muted leading-relaxed">
+            將此檔案部署到 Netlify / GitHub Pages 後，貼上 Google Cloud Console 申請的 <span class="font-semibold text-gallery-charcoal">OAuth Client ID</span>，即可登入並自動將收藏同步至你的 Google Drive（<code class="text-[10px]">artscanner-cloud-backup.json</code>）。
+          </p>
+          <input
+            id="gdrive-client-id"
+            type="text"
+            oninput="saveGdriveSettings()"
+            placeholder="貼上 xxx.apps.googleusercontent.com"
+            class="w-full px-3 py-2 bg-gallery-bg border border-gallery-border rounded-[10px] text-xs text-gallery-charcoal focus:outline-none focus:border-gallery-slate"
+          />
+          <label class="flex items-center gap-2 text-[11px] text-gallery-charcoal cursor-pointer">
+            <input id="gdrive-auto-sync" type="checkbox" onchange="saveGdriveSettings()" class="rounded border-gallery-border text-gallery-navy focus:ring-0" />
+            <span>每次新增／修改畫作時自動上傳至 Google Drive</span>
+          </label>
+          <div class="flex gap-2">
+            <button
+              id="gdrive-connect-btn"
+              type="button"
+              onclick="connectGoogleDrive()"
+              class="flex-1 py-2.5 rounded-full bg-white border border-gallery-border text-gallery-charcoal text-xs font-semibold hover:bg-neutral-50 transition flex items-center justify-center gap-1.5"
+            >
+              <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
+              <span id="gdrive-connect-label">登入 Google Drive</span>
+            </button>
+            <button
+              id="gdrive-sync-now-btn"
+              type="button"
+              onclick="syncToGoogleDrive(true)"
+              class="hidden px-4 py-2.5 rounded-full bg-gallery-navy text-white text-xs font-semibold hover:bg-slate-700 transition"
+            >
+              立即同步
+            </button>
+          </div>
+          <p id="gdrive-sync-msg" class="hidden text-[11px] px-3 py-2 rounded-[10px]"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-gallery-charcoal text-white px-4 py-2.5 rounded-full shadow-xl text-xs font-medium flex items-center gap-2 whitespace-nowrap">
+      <i data-lucide="info" class="w-3.5 h-3.5 text-white/80"></i>
+      <span id="toast-msg"></span>
+    </div>
+  </div>
+
+  <!-- Standalone Application Logic (Real BYOK Multi-Provider AI + localStorage) -->
+  <script>
+    const STORAGE_KEY_COLLECTION = 'artscan_collection_v2';
+    const STORAGE_KEY_AI_CONFIG = 'artscan_ai_config_v2';
+    const STORAGE_KEY_DAILY = 'artscan_daily_artwork_v1';
+    const STORAGE_KEY_GDRIVE = 'artscan_gdrive_config_v1';
+    let currentHeroArtwork = null;
+    let gdriveConfig = { clientId: '', autoSync: false, fileId: '' };
+    let gdriveAccessToken = '';
+    let gdriveTokenClient = null;
+        { id: 'gemini-3.5-flash', label: 'gemini-3.5-flash' },
+        { id: 'gemini-3.5-pro', label: 'gemini-3.5-pro (高精準度)' }
+      ],
+      openai: [
+        { id: 'gpt-4o-mini', label: 'gpt-4o-mini (經濟・快速)' },
+        { id: 'gpt-4o', label: 'gpt-4o (高精準度)' }
+      ],
+      claude: [
+        { id: 'claude-3-5-sonnet-20241022', label: 'claude-3-5-sonnet-20241022' }
+      ]
+    };
+
+    const PROVIDER_LABELS = {
+      gemini: 'Google Gemini',
+      openai: 'OpenAI',
+      claude: 'Anthropic Claude'
+    };
+
+    const SAMPLE_ARTWORKS = [
+      {
+        id: 'sample-roses',
+        title_en: 'Roses',
+        title_original: 'Stilleven met rozen',
+        artist_en: 'Vincent van Gogh',
+        artist_original: 'Vincent Willem van Gogh',
+        year: '1890',
+        museum: 'Metropolitan Museum of Art',
+        image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Vincent_van_Gogh_-_Roses_-_Google_Art_Project.jpg/800px-Vincent_van_Gogh_-_Roses_-_Google_Art_Project.jpg',
+        description_zh: '《玫瑰》是梵谷在法國聖雷米療養院時期創作的一系列花卉靜物之一。他用厚重而充滿活力的筆觸描繪了盛開的白玫瑰，最初這些玫瑰其實帶著柔和的粉紅色，但隨時間褪色而轉為今日所見的潔白，象徵著希望與生命的重生。',
+        description_en: 'Painted in Saint-Rémy-de-Provence shortly before his departure, this luminous still life captures a lush bouquet of roses with vigorous impasto brushwork. Originally tinged with soft pink pigments that faded over time, the blossoms radiate calm vitality.',
+        notes: '現場睇筆觸好立體，綠色背景同花朵嘅對比好治癒。',
+        createdAt: Date.now() - 300000
+      },
+      {
+        id: 'sample-rome',
+        title_en: 'Imaginary View of Rome',
+        title_original: 'Vue imaginaire de Rome',
+        artist_en: 'Hubert Robert',
+        artist_original: 'Hubert Robert',
+        year: '1796',
+        museum: 'Musée du Louvre',
+        image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/Hubert_Robert_-_Imaginary_View_of_the_Grand_Gallery_of_the_Louvre_in_Ruins_-_WGA19594.jpg/800px-Hubert_Robert_-_Imaginary_View_of_the_Grand_Gallery_of_the_Louvre_in_Ruins_-_WGA19594.jpg',
+        description_zh: '法國畫家于貝爾·羅貝爾以「廢墟畫家」聞名。這幅羅馬想像景觀將古典建築、柔和光線與日常人物融合在一起，營造出帶有詩意與歷史滄桑感的浪漫氛圍。',
+        description_en: 'Known as "Robert des Ruines," Hubert Robert crafted imaginative architectural fantasies inspired by Roman antiquity. Warm sunlight bathes monumental columns and tranquil figures, evoking poetic nostalgia for a bygone classical era.',
+        notes: '',
+        createdAt: Date.now() - 200000
+      },
+      {
+        id: 'sample-antonietta',
+        title_en: 'Portrait of Antonietta Gonzales',
+        title_original: 'Ritratto di Antonietta Gonzales',
+        artist_en: 'Lavinia Fontana',
+        artist_original: 'Lavinia Fontana',
+        year: 'c. 1595',
+        museum: 'Musée du Château de Blois',
+        image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Antonietta_Gonsalvus_by_Lavinia_Fontana.jpg/600px-Antonietta_Gonsalvus_by_Lavinia_Fontana.jpg',
+        description_zh: '這幅溫柔而尊嚴的肖像畫由文藝復興時期女畫家拉維尼亞·豐塔納所繪。畫中女孩患有先天性多毛症，但她手持信件、神情平靜，展現了畫家對被描繪者極大的尊重與人文關懷。',
+        description_en: 'Painted by pioneering Bolognese artist Lavinia Fontana, this dignified portrait depicts young Antonietta Gonsalvus holding a letter detailing her family story. Rendered with remarkable tenderness and Renaissance refinement, it affirms her humanity and grace.',
+        notes: '',
+        createdAt: Date.now() - 100000
+      }
+    ];
+
+    const HERO_ARTWORK = {
+      id: 'hero-delacroix',
+      title_en: 'Christ Asleep during the Tempest',
+      title_original: 'Le Christ sur le lac de Génésareth',
+      artist_en: 'Eugène Delacroix',
+      artist_original: 'Ferdinand Victor Eugène Delacroix',
+      year: 'c. 1853',
+      museum: 'Metropolitan Museum of Art',
+      image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Eug%C3%A8ne_Delacroix_-_Christ_Asleep_during_the_Tempest_-_1929.100.131_-_Metropolitan_Museum_of_Art.jpg/1024px-Eug%C3%A8ne_Delacroix_-_Christ_Asleep_during_the_Tempest_-_1929.100.131_-_Metropolitan_Museum_of_Art.jpg',
+      description_zh: '法國浪漫主義大師德拉克洛瓦以狂暴的海浪與深沉的藍綠色調，描繪《聖經》中耶穌在風暴小船上安睡的一幕。強烈的戲劇張力與光影對比，深深啟發了後來的梵谷。',
+      description_en: 'Delacroix captures dramatic tension as furious emerald-blue waves batter a small boat while Christ sleeps peacefully. The expressive brushwork and tiny halo of yellow light profoundly moved Vincent van Gogh decades later.',
+      notes: '',
+      createdAt: Date.now()
+    };
+
+    const DISCOVER_ARTWORKS = [
+      {
+        id: 'disc-nighthawks',
+        rank: 1,
+        title_en: 'Nighthawks',
+        title_original: 'Nighthawks',
+        artist_en: 'Edward Hopper',
+        artist_original: 'Edward Hopper',
+        year: '1942',
+        museum: 'Art Institute of Chicago',
+        image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/Nighthawks_by_Edward_Hopper_1942.jpg/1024px-Nighthawks_by_Edward_Hopper_1942.jpg',
+        description_zh: '《夜遊者》是愛德華·霍珀最具代表性的美國現代主義畫作。深夜燈火通明的轉角餐館與空蕩街道形成鮮明對比，刻畫出都市生活中的疏離與靜謐。',
+        description_en: 'Edward Hopper’s iconic 1942 masterpiece portrays four solitary figures inside a brightly lit downtown diner late at night. The stark fluorescent glow and quiet street evoke modern urban isolation and timeless stillness.',
+        notes: ''
+      },
+      {
+        id: 'disc-waterlilies',
+        rank: 2,
+        title_en: 'Water Lilies',
+        title_original: 'Nymphéas',
+        artist_en: 'Claude Monet',
+        artist_original: 'Oscar-Claude Monet',
+        year: 'c. 1916',
+        museum: 'National Museum of Western Art',
+        image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/aa/Claude_Monet_-_Water_Lilies_-_1906%2C_Ryerson.jpg/800px-Claude_Monet_-_Water_Lilies_-_1906%2C_Ryerson.jpg',
+        description_zh: '莫內在吉維尼花園的睡蓮池旁創作了數百幅作品，透過層層疊疊的色彩捕捉水面光影的瞬間變化，成為印象派的永恆象徵。',
+        description_en: 'Painted in his beloved garden at Giverny, Monet’s shimmering studies of floating lilies dissolve the horizon line into pure light, reflection, and color.',
+        notes: ''
+      }
+    ];
+
+    const DEFAULT_MUSEUMS = [
+      {
+        id: 'tokyo-national',
+        name: 'Tokyo National Museum',
+        name_zh: '東京國立博物館',
+        city: 'Ueno, Tokyo',
+        distance: 'Nearby',
+        exhibitions: [
+          { title: 'Masterpieces of Japanese Art', status: '正在展出 (On View)', period: '常設展', works: ['Pine Trees (Hasegawa Tōhaku)', 'Thirty-six Views of Mount Fuji (Hokusai)'] },
+          { title: 'Seasonal Special Exhibition', status: '即將舉行 (Upcoming)', period: '2027 Spring', works: ['Buddhist Sculptures & Scrolls'] }
+        ]
+      },
+      {
+    async function renderHeroArtwork(art) {
+      currentHeroArtwork = art || HERO_ARTWORK;
+      const imgEl = document.getElementById('hero-img');
+      const titleEl = document.getElementById('hero-title-en');
+      const origEl = document.getElementById('hero-title-orig');
+      const metaEl = document.getElementById('hero-meta');
+      if (titleEl) titleEl.textContent = currentHeroArtwork.title_en || 'Untitled';
+      if (origEl) {
+        origEl.textContent = (currentHeroArtwork.title_original && currentHeroArtwork.title_original !== currentHeroArtwork.title_en)
+          ? currentHeroArtwork.title_original
+          : (currentHeroArtwork.title_zh || '');
+      }
+      if (metaEl) {
+        const parts = [
+          currentHeroArtwork.artist_en,
+          currentHeroArtwork.year,
+          currentHeroArtwork.museum
+        ].filter(Boolean);
+        metaEl.textContent = parts.join(' · ');
+      }
+      if (imgEl) {
+        if (currentHeroArtwork.image && currentHeroArtwork.image.startsWith('http')) {
+          imgEl.src = currentHeroArtwork.image;
+        }
+        // Always verify / fetch a real, loadable painting image via Wikimedia Commons API
+        const realUrl = await fetchWikimediaImage(`${currentHeroArtwork.title_en || ''} ${currentHeroArtwork.artist_en || ''}`.trim());
+        if (realUrl) {
+          currentHeroArtwork.image = realUrl;
+          imgEl.src = realUrl;
+        }
+      }
+    }
+
+    async function fetchWikimediaImage(query) {
+      if (!query) return null;
+      try {
+        const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=1&gsrsearch=${encodeURIComponent(query + ' painting')}&prop=imageinfo&iiprop=url&iiurlwidth=1024&format=json&origin=*`;
+        const resp = await fetch(url);
+        if (!resp.ok) return null;
+        const data = await resp.json();
+        const pages = data.query?.pages;
+        if (!pages) return null;
+        const firstPage = Object.values(pages)[0];
+        return firstPage?.imageinfo?.[0]?.thumburl || firstPage?.imageinfo?.[0]?.url || null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function persistCollection() {
+      try {
+        localStorage.setItem(STORAGE_KEY_COLLECTION, JSON.stringify(artworks));
+      } catch (e) {
+        console.warn('Could not persist collection:', e);
+      }
+      if (gdriveConfig.autoSync && gdriveAccessToken) {
+        syncToGoogleDrive(false);
+      }
+    }
+
+    function loadGdriveSettings() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_GDRIVE) || 'null');
+        if (saved) gdriveConfig = { clientId: saved.clientId || '', autoSync: !!saved.autoSync, fileId: saved.fileId || '' };
+      } catch (e) {}
+      const idEl = document.getElementById('gdrive-client-id');
+      const autoEl = document.getElementById('gdrive-auto-sync');
+      if (idEl) idEl.value = gdriveConfig.clientId;
+      if (autoEl) autoEl.checked = gdriveConfig.autoSync;
+      updateGdriveUI();
+    }
+
+    window.saveGdriveSettings = function () {
+      const idEl = document.getElementById('gdrive-client-id');
+      const autoEl = document.getElementById('gdrive-auto-sync');
+      if (idEl) gdriveConfig.clientId = idEl.value.trim();
+      if (autoEl) gdriveConfig.autoSync = !!autoEl.checked;
+      try {
+        localStorage.setItem(STORAGE_KEY_GDRIVE, JSON.stringify(gdriveConfig));
+      } catch (e) {}
+    };
+
+    function updateGdriveUI() {
+      const badge = document.getElementById('gdrive-status-badge');
+      const label = document.getElementById('gdrive-connect-label');
+      const syncBtn = document.getElementById('gdrive-sync-now-btn');
+      if (gdriveAccessToken) {
+        if (badge) {
+          badge.textContent = '已連線';
+          badge.className = 'px-2 py-0.5 rounded-full bg-emerald-50 text-[10px] font-semibold text-emerald-700';
+        }
+        if (label) label.textContent = '重新授權';
+        if (syncBtn) syncBtn.classList.remove('hidden');
+      } else {
+        if (badge) {
+          badge.textContent = '未連線';
+          badge.className = 'px-2 py-0.5 rounded-full bg-gallery-soft text-[10px] font-semibold text-gallery-muted';
+        }
+        if (label) label.textContent = '登入 Google Drive';
+        if (syncBtn) syncBtn.classList.add('hidden');
+      }
+    }
+
+    function showGdriveMessage(msg, isError = false) {
+      const el = document.getElementById('gdrive-sync-msg');
+      if (!el) return;
+      el.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-700', 'bg-red-50', 'text-red-700');
+      el.classList.add(isError ? 'bg-red-50' : 'bg-emerald-50', isError ? 'text-red-700' : 'text-emerald-700');
+      el.textContent = msg;
+    }
+
+    window.connectGoogleDrive = function () {
+      saveGdriveSettings();
+      if (!gdriveConfig.clientId) {
+        showGdriveMessage('請先貼上你的 Google OAuth Client ID（.apps.googleusercontent.com）。', true);
+        return;
+      }
+      if (!window.google || !google.accounts || !google.accounts.oauth2) {
+        showGdriveMessage('未能載入 Google Identity Services，請確認網路連線或於正式網址開啟。', true);
+        return;
+      }
+      try {
+        gdriveTokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: gdriveConfig.clientId,
+          scope: 'https://www.googleapis.com/auth/drive.file',
+          callback: (resp) => {
+            if (resp.error) {
+              showGdriveMessage(`授權失敗：${resp.error}`, true);
+              return;
+            }
+            gdriveAccessToken = resp.access_token;
+            updateGdriveUI();
+            showGdriveMessage('已成功連線 Google Drive！');
+            syncToGoogleDrive(true);
+          }
+        });
+        gdriveTokenClient.requestAccessToken({ prompt: 'consent' });
+      } catch (e) {
+        showGdriveMessage(`無法啟動登入：${e.message}`, true);
+      }
+    };
+
+    window.syncToGoogleDrive = async function (manual = false) {
+      if (!gdriveAccessToken) {
+        if (manual) showGdriveMessage('請先點擊「登入 Google Drive」。', true);
+        return;
+      }
+      try {
+        const fileName = 'artscanner-cloud-backup.json';
+        const content = JSON.stringify(artworks, null, 2);
+
+        if (!gdriveConfig.fileId) {
+          const searchResp = await fetch(
+            `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(`name='${fileName}' and trashed=false`)}&fields=files(id,name)`,
+            { headers: { Authorization: `Bearer ${gdriveAccessToken}` } }
+          );
+          if (searchResp.ok) {
+            const searchData = await searchResp.json();
+            if (searchData.files && searchData.files.length > 0) {
+              gdriveConfig.fileId = searchData.files[0].id;
+              saveGdriveSettings();
+            }
+          }
+        }
+
+        const metadata = gdriveConfig.fileId
+          ? { name: fileName }
+          : { name: fileName, mimeType: 'application/json' };
+        const boundary = 'artscanner_boundary_' + Date.now();
+        const body =
+          `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n` +
+          `--${boundary}\r\nContent-Type: application/json\r\n\r\n${content}\r\n--${boundary}--`;
+
+        const uploadUrl = gdriveConfig.fileId
+          ? `https://www.googleapis.com/upload/drive/v3/files/${gdriveConfig.fileId}?uploadType=multipart`
+          : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+
+        const resp = await fetch(uploadUrl, {
+          method: gdriveConfig.fileId ? 'PATCH' : 'POST',
+          headers: {
+            Authorization: `Bearer ${gdriveAccessToken}`,
+            'Content-Type': `multipart/related; boundary=${boundary}`
+          },
+          body
+        });
+
+        if (!resp.ok) {
+          const err = await resp.json().catch(() => ({}));
+          throw new Error(err.error?.message || `HTTP ${resp.status}`);
+        }
+        const saved = await resp.json();
+        if (saved.id) {
+          gdriveConfig.fileId = saved.id;
+          saveGdriveSettings();
+        }
+        if (manual) {
+          const now = new Date().toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit' });
+          showGdriveMessage(`已同步至 Google Drive（${now}）`);
+        }
+      } catch (e) {
+        if (manual) showGdriveMessage(`同步失敗：${e.message}`, true);
+      }
+    };
+
+    window.testAiConnection = async function () {
+      saveApiSettings();
+      const resultEl = document.getElementById('test-api-result');
+      const btn = document.getElementById('test-api-btn');
+      const provider = aiConfig.provider;
+      const model = aiConfig.model;
+      const apiKey = (aiConfig.keys[provider] || '').trim();
+
+      if (!resultEl) return;
+      resultEl.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-700', 'bg-red-50', 'text-red-700');
+
+      if (!apiKey) {
+        resultEl.classList.add('bg-red-50', 'text-red-700');
+        resultEl.textContent = '請先貼上 API Key 再進行測試。';
+        return;
+      }
+
+      if (btn) btn.disabled = true;
+      resultEl.classList.add('bg-gallery-soft', 'text-gallery-charcoal');
+      resultEl.textContent = `正在測試連線至 ${PROVIDER_LABELS[provider]} (${model})...`;
+
+      try {
+        if (provider === 'gemini') {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const resp = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Reply with OK' }] }] })
+          });
+          if (!resp.ok) {
+            const errData = await resp.json().catch(() => ({}));
+            throw new Error(errData.error?.message || `HTTP ${resp.status}`);
+          }
+        } else if (provider === 'openai') {
+          const resp = await fetch('https://api.openai.com/v1/chat/completions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+            body: JSON.stringify({ model, messages: [{ role: 'user', content: 'Reply with OK' }], max_tokens: 5 })
+          });
+          if (!resp.ok) {
+            const errData = await resp.json().catch(() => ({}));
+            throw new Error(errData.error?.message || `HTTP ${resp.status}`);
+          }
+        } else if (provider === 'claude') {
+          const resp = await fetch('https://api.anthropic.com/v1/messages', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-api-key': apiKey,
+              'anthropic-version': '2023-06-01',
+              'anthropic-dangerous-direct-browser-access': 'true'
+            },
+            body: JSON.stringify({ model, max_tokens: 5, messages: [{ role: 'user', content: 'Reply with OK' }] })
+          });
+          if (!resp.ok) {
+            const errData = await resp.json().catch(() => ({}));
+            throw new Error(errData.error?.message || `HTTP ${resp.status}`);
+          }
+        }
+
+        resultEl.classList.remove('bg-gallery-soft', 'text-gallery-charcoal');
+        resultEl.classList.add('bg-emerald-50', 'text-emerald-700');
+        resultEl.textContent = `連線成功！已連接 ${PROVIDER_LABELS[provider]} (${model})。`;
+        updateSyncStatusUI();
+      } catch (err) {
+        resultEl.classList.remove('bg-gallery-soft', 'text-gallery-charcoal');
+        resultEl.classList.add('bg-red-50', 'text-red-700');
+        resultEl.textContent = `連線失敗：${err.message}（請檢查 API Key 是否正確複製、有否多餘字元）`;
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    };
+
+    function loadState() {
+      try {
+        const savedCol = localStorage.getItem(STORAGE_KEY_COLLECTION);
+        if (savedCol) {
+          const parsed = JSON.parse(savedCol);
+          artworks = Array.isArray(parsed) && parsed.length > 0 ? parsed : [...SAMPLE_ARTWORKS];
+        } else {
+          artworks = [...SAMPLE_ARTWORKS];
+          persistCollection();
+        }
+      } catch (e) {
+        artworks = [...SAMPLE_ARTWORKS];
+      }
+
+      try {
+        const savedAi = localStorage.getItem(STORAGE_KEY_AI_CONFIG);
+        if (savedAi) {
+          const parsed = JSON.parse(savedAi);
+          aiConfig = {
+            provider: parsed.provider || 'gemini',
+            model: parsed.model || 'gemini-3.5-flash-lite',
+            keys: { gemini: '', openai: '', claude: '', ...(parsed.keys || {}) }
+          };
+          if (aiConfig.provider === 'gemini' && aiConfig.model.startsWith('gemini-2.')) {
+            aiConfig.model = 'gemini-3.5-flash-lite';
+          }
+        }
+      } catch (e) {
+        console.warn('Could not load AI config:', e);
+      }
+
+      populateAiSettingsUI();
+      updateSyncStatusUI();
+      loadGdriveSettings();
+      loadDailyArtwork();
+      renderAll();
+    }
+
+    function renderHeroArtwork(art) {
+      currentHeroArtwork = art || HERO_ARTWORK;
+      const imgEl = document.getElementById('hero-img');
+      const titleEl = document.getElementById('hero-title-en');
+      const origEl = document.getElementById('hero-title-orig');
+      const metaEl = document.getElementById('hero-meta');
+      if (imgEl) imgEl.src = currentHeroArtwork.image || HERO_ARTWORK.image;
+      if (titleEl) titleEl.textContent = currentHeroArtwork.title_en || 'Untitled';
+      if (origEl) {
+        origEl.textContent = (currentHeroArtwork.title_original && currentHeroArtwork.title_original !== currentHeroArtwork.title_en)
+          ? currentHeroArtwork.title_original
+          : (currentHeroArtwork.title_zh || '');
+      }
+      if (metaEl) {
+        const parts = [
+          currentHeroArtwork.artist_en,
+          currentHeroArtwork.year,
+          currentHeroArtwork.museum
+        ].filter(Boolean);
+        metaEl.textContent = parts.join(' · ');
+      }
+    }
+
+    function loadDailyArtwork() {
+      const today = new Date().toISOString().slice(0, 10);
+      try {
+        const cached = JSON.parse(localStorage.getItem(STORAGE_KEY_DAILY) || 'null');
+        if (cached && cached.date === today && cached.artwork) {
+          renderHeroArtwork(cached.artwork);
+          return;
+        }
+      } catch (e) {}
+      renderHeroArtwork(HERO_ARTWORK);
+      const activeKey = (aiConfig.keys[aiConfig.provider] || '').trim();
+      if (activeKey && aiConfig.provider === 'gemini') {
+        refreshDailyArtwork(false);
+      }
+    }
+
+    window.refreshDailyArtwork = async function (manual = false) {
+      const activeKey = (aiConfig.keys[aiConfig.provider] || '').trim();
+      if (!activeKey || aiConfig.provider !== 'gemini') {
+        if (manual) showToast('請先喺「設定」貼上 Gemini API Key');
+        return;
+      }
+      const icon = document.getElementById('hero-refresh-icon');
+      if (icon) icon.classList.add('animate-spin');
+      try {
+        const today = new Date().toISOString().slice(0, 10);
+        const prompt = `Pick ONE famous masterpiece painting for the "Artwork of the Day" (date: ${today}). Avoid repeating Eugène Delacroix's Christ Asleep during the Tempest. Return ONLY valid JSON:
+{
+  "title_en": "English title",
+  "title_zh": "繁體中文畫名",
+  "title_original": "Original language title",
+  "artist_en": "Artist English name",
+  "artist_zh": "繁體中文藝術家譯名",
+  "artist_original": "Original name",
+  "year": "Year created",
+  "museum": "Permanent museum",
+  "image": "Direct public-domain Wikimedia Commons JPG URL of the painting",
+  "description_zh": "簡短精闢嘅繁體中文賞析（80-120字）",
+  "description_en": "Concise English description (50-80 words)"
+}`;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(aiConfig.model)}:generateContent?key=${encodeURIComponent(activeKey)}`;
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: 'application/json' }
+          })
+        });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        const parsed = JSON.parse(stripJsonFences(data.candidates?.[0]?.content?.parts?.[0]?.text || '{}'));
+        if (parsed && parsed.title_en) {
+          const realImg = await fetchWikimediaImage(`${parsed.title_en} ${parsed.artist_en || ''}`);
+          const art = { id: 'daily-' + today, ...parsed, image: realImg || parsed.image || HERO_ARTWORK.image, createdAt: Date.now() };
+          localStorage.setItem(STORAGE_KEY_DAILY, JSON.stringify({ date: today, artwork: art }));
+          await renderHeroArtwork(art);
+          if (manual) showToast(`已推薦今日畫作：${art.title_en}`);
+        }
+      } catch (e) {
+        if (manual) showToast('未能更新每日畫作，請稍後再試');
+      } finally {
+        if (icon) icon.classList.remove('animate-spin');
+      }
+    };
+
+    async function identifyArtworkWithBYOK(base64DataUrl, photoDate = '') {
+      const provider = aiConfig.provider;
+      const model = aiConfig.model;
+      const apiKey = (aiConfig.keys[provider] || '').trim();
+      if (!apiKey) throw new Error('NO_API_KEY');
+
+      const pureBase64 = base64DataUrl.split(',')[1];
+      const mimeType = base64DataUrl.match(/data:(.*?);/)?.[1] || 'image/jpeg';
+
+      const dateInfo = photoDate ? `The photo was taken on: ${photoDate}. Cross-reference this date with the artwork's permanent collection and any known special/traveling exhibitions to infer which museum the user likely visited.` : '';
+
+      const promptText = `You are a museum curator and art historian. Identify the artwork in this image carefully.
+${dateInfo}
+Return ONLY valid JSON (no markdown, no extra commentary) matching this exact schema:
+{
+  "title_en": "English title of the artwork",
+  "title_zh": "Traditional Chinese title (繁體中文畫名)",
+  "title_original": "Original language title (French/Italian/Dutch/German/Chinese/etc., or same as English)",
+  "artist_en": "Artist's full English name",
+  "artist_zh": "Artist's Traditional Chinese name (繁體中文藝術家譯名)",
+  "artist_original": "Artist's original language name",
+  "year": "Year or period created (e.g. c. 1890)",
+  "museum": "Current permanent museum or collection location if known",
+  "current_museum": "Current museum where this artwork is housed (with city)",
+  "visited_museum_guess": "Based on the photo date and known exhibition history, the museum where the photo was likely taken (Traditional Chinese + English)",
+  "description_zh": "Detailed art appreciation and historical background in Traditional Chinese (繁體中文, around 80-120 characters)",
+  "description_en": "Detailed art appreciation and historical background in English (around 50-80 words)"
+}`;
+
+      let rawText = '';
+      if (provider === 'gemini') {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: promptText }, { inlineData: { mimeType, data: pureBase64 } }] }],
+            generationConfig: { responseMimeType: 'application/json' }
+          })
+        });
+        if (!resp.ok) {
+          const errData = await resp.json().catch(() => ({}));
+          throw new Error(errData.error?.message || `Gemini HTTP ${resp.status}`);
+        }
+        const data = await resp.json();
+        rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      } else if (provider === 'openai') {
+        const resp = await fetch('https://api.openai.com/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+          body: JSON.stringify({
+            model,
+            messages: [{ role: 'user', content: [{ type: 'text', text: promptText }, { type: 'image_url', image_url: { url: base64DataUrl } }] }],
+            response_format: { type: 'json_object' }
+          })
+        });
+        if (!resp.ok) {
+          const errData = await resp.json().catch(() => ({}));
+          throw new Error(errData.error?.message || `OpenAI HTTP ${resp.status}`);
+        }
+        const data = await resp.json();
+        rawText = data.choices?.[0]?.message?.content || '';
+      } else if (provider === 'claude') {
+        const resp = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-api-key': apiKey,
+            'anthropic-version': '2023-06-01',
+            'anthropic-dangerous-direct-browser-access': 'true'
+          },
+          body: JSON.stringify({
+            model,
+            max_tokens: 1024,
+            messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: mimeType, data: pureBase64 } }, { type: 'text', text: promptText }] }]
+          })
+        });
+        if (!resp.ok) {
+          const errData = await resp.json().catch(() => ({}));
+          throw new Error(errData.error?.message || `Claude HTTP ${resp.status}`);
+        }
+        const data = await resp.json();
+        rawText = data.content?.[0]?.text || '';
+      }
+
+      return JSON.parse(stripJsonFences(rawText));
+    }
+
+    function compressImage(fileOrDataUrl, maxDim = 1024, quality = 0.8) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            if (width > height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = () => resolve(fileOrDataUrl);
+        img.src = fileOrDataUrl;
+      });
+    }
+
+    async function processScannedImage(dataUrl, photoDate = '') {
+      const activeKey = (aiConfig.keys[aiConfig.provider] || '').trim();
+      if (!activeKey) {
+        showToast(`請先設定 ${PROVIDER_LABELS[aiConfig.provider]} API Key`);
+        openSettingsModal();
+        return;
+      }
+
+      const finalDate = photoDate || new Date().toISOString().slice(0, 10);
+      const overlay = document.getElementById('scan-loading-overlay');
+      document.getElementById('scan-preview-img').src = dataUrl;
+      overlay.classList.remove('hidden');
+
+      try {
+        const compressed = await compressImage(dataUrl, 1024, 0.8);
+        const aiResult = await identifyArtworkWithBYOK(compressed, finalDate);
+        const newArtwork = {
+          id: 'scan-' + Date.now(),
+          ...aiResult,
+          photoDate: finalDate,
+          image: compressed,
+          notes: '',
+          createdAt: Date.now()
+        };
+        overlay.classList.add('hidden');
+        openArtworkModal(newArtwork, true);
+      } catch (err) {
+        overlay.classList.add('hidden');
+        showToast(`識別失敗：${err.message === 'NO_API_KEY' ? '尚未設定 API Key' : err.message}`);
+        openArtworkModal({
+          id: 'scan-' + Date.now(),
+          title_en: 'Unidentified Artwork',
+          title_original: '',
+          artist_en: 'Unknown Artist',
+          artist_original: '',
+          year: '',
+          museum: '',
+          current_museum: '',
+          visited_museum_guess: '',
+          photoDate: finalDate,
+          image: dataUrl,
+          description_zh: `暫時未能透過 AI 自動辨識（錯誤：${err.message}），你可以先儲存落收藏或檢查 API Key 設定。`,
+          description_en: 'Could not automatically identify this artwork. Please verify your API Key in Settings or save with personal notes.',
+          notes: '',
+          createdAt: Date.now()
+        }, true);
+      }
+    }
+
+    window.startCamera = async function (forceToast = false) {
+      const video = document.getElementById('camera-video');
+      const placeholder = document.getElementById('camera-placeholder');
+      try {
+        if (cameraStream) cameraStream.getTracks().forEach((t) => t.stop());
+        cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+        video.srcObject = cameraStream;
+        video.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+      } catch (err) {
+        if (forceToast) showToast('無法存取相機，請點擊「上傳」揀相');
+      }
+    };
+
+    window.handleShutterClick = function () {
+      const video = document.getElementById('camera-video');
+      if (cameraStream && !video.classList.contains('hidden')) {
+        const canvas = document.getElementById('camera-canvas');
+        canvas.width = video.videoWidth || 720;
+        canvas.height = video.videoHeight || 960;
+        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+        processScannedImage(canvas.toDataURL('image/jpeg', 0.85));
+      } else {
+        document.getElementById('camera-capture-input').click();
+      }
+    };
+
+    window.handleFileUpload = function (event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const photoDate = file.lastModified
+        ? new Date(file.lastModified).toISOString().slice(0, 10)
+        : new Date().toISOString().slice(0, 10);
+      const reader = new FileReader();
+      reader.onload = (e) => processScannedImage(e.target.result, photoDate);
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    };
+
+    window.setZoomLevel = function (level) {
+      ['0.5', '1x', '3'].forEach((l) => {
+        const btn = document.getElementById(`zoom-${l}`);
+        if (!btn) return;
+        btn.className = l === level
+          ? 'zoom-btn w-8 h-8 rounded-full text-[11px] font-semibold bg-white text-black shadow-sm transition'
+          : 'zoom-btn w-8 h-8 rounded-full text-[11px] font-semibold text-white/75 hover:text-white transition';
+      });
+    };
+
+    function renderHomeRecentScans() {
+      const container = document.getElementById('home-recent-scans');
+      if (!container) return;
+      const recent = [...artworks].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 6);
+      if (recent.length === 0) {
+        container.innerHTML = `<p class="text-xs text-gallery-muted py-4">尚未有掃描紀錄，點擊底部「掃描」開始收藏。</p>`;
+        return;
+      }
+      container.innerHTML = recent.map((art) => `
+        <div onclick="openArtworkDetailById('${art.id}')" class="min-w-[140px] max-w-[140px] bg-gallery-card border border-gallery-border rounded-[16px] overflow-hidden shadow-sm cursor-pointer hover:border-gallery-slate transition shrink-0">
+          <div class="w-full h-36 bg-[#ECECE8]">
+            <img src="${art.image}" onerror="this.src='https://placehold.co/300x300/2C3E50/FFFFFF?text=Art'" alt="${art.title_en || 'Artwork'}" class="w-full h-full object-cover" />
+          </div>
+          <div class="p-2.5">
+            <p class="font-serif font-bold text-xs text-gallery-charcoal truncate">${art.title_en || 'Untitled'}</p>
+            <p class="text-[10px] text-gallery-muted truncate mt-0.5">${art.artist_en || 'Unknown Artist'}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderCollection() {
+      const container = document.getElementById('collection-items-container');
+      const countEl = document.getElementById('collection-count');
+      if (countEl) countEl.textContent = `${artworks.length} 作品`;
+      if (!container) return;
+
+      const searchInput = document.getElementById('collection-search');
+      const q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+
+      const filtered = artworks
+        .filter((item) => {
+          if (!q) return true;
+          return [item.title_en, item.title_zh, item.title_original, item.artist_en, item.artist_zh, item.museum, item.current_museum]
+            .some((field) => (field || '').toLowerCase().includes(q));
+        })
+        .sort((a, b) => currentSortDesc ? (b.createdAt || 0) - (a.createdAt || 0) : (a.createdAt || 0) - (b.createdAt || 0));
+
+      if (filtered.length === 0) {
+        container.className = 'flex flex-col gap-3';
+        container.innerHTML = `<div class="py-10 text-center text-xs text-gallery-muted">搵唔到相關畫作紀錄。</div>`;
+        return;
+      }
+
+      if (currentViewMode === 'grid') {
+        container.className = 'grid grid-cols-2 gap-3';
+        container.innerHTML = filtered.map((art) => `
+          <div onclick="openArtworkDetailById('${art.id}')" class="bg-gallery-card border border-gallery-border rounded-[16px] overflow-hidden shadow-sm cursor-pointer hover:border-gallery-slate transition">
+            <div class="w-full h-36 bg-[#ECECE8]">
+              <img src="${art.image}" onerror="this.src='https://placehold.co/300x300/2C3E50/FFFFFF?text=Art'" alt="${art.title_en || 'Artwork'}" class="w-full h-full object-cover" />
+            </div>
+            <div class="p-2.5">
+              <p class="font-serif font-bold text-xs text-gallery-charcoal truncate">${art.title_en || 'Untitled'}</p>
+              <p class="text-[10px] text-gallery-muted truncate mt-0.5">${art.artist_en || 'Unknown Artist'}</p>
+            </div>
+          </div>
+        `).join('');
+      } else {
+        container.className = 'flex flex-col gap-3';
+        container.innerHTML = filtered.map((art) => `
+          <div onclick="openArtworkDetailById('${art.id}')" class="bg-gallery-card border border-gallery-border rounded-[16px] p-3 flex items-center gap-3.5 shadow-sm cursor-pointer hover:border-gallery-slate transition">
+            <div class="w-16 h-16 rounded-[12px] overflow-hidden bg-[#ECECE8] shrink-0">
+              <img src="${art.image}" onerror="this.src='https://placehold.co/150x150/2C3E50/FFFFFF?text=Art'" alt="${art.title_en || 'Artwork'}" class="w-full h-full object-cover" />
+            </div>
+            <div class="min-w-0 flex-1">
+              <h4 class="font-serif font-bold text-sm text-gallery-charcoal truncate">${art.title_en || 'Untitled'}</h4>
+              <p class="text-xs text-gallery-muted truncate mt-0.5">${art.artist_en || 'Unknown Artist'}${art.year ? ' · ' + art.year : ''}</p>
+              <p class="text-[11px] text-gallery-slate truncate mt-0.5">${art.current_museum || art.museum || ''}</p>
+            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-gallery-muted shrink-0"></i>
+          </div>
+        `).join('');
+      }
+      safeCreateIcons();
+    }
+
+    function renderAll() {
+      renderHomeRecentScans();
+      renderNearbyMuseums();
+      renderCollection();
+      renderDiscover();
+      safeCreateIcons();
+    }
+
+    function renderNearbyMuseums() {
+      const container = document.getElementById('nearby-museums-list');
+      if (!container) return;
+      container.innerHTML = nearbyMuseums.map((m) => `
+        <div onclick="openMuseumModalByName('${m.name.replace(/'/g, "\\'")}')" class="min-w-[210px] bg-gallery-card border border-gallery-border rounded-[16px] p-3.5 flex items-center gap-3 shadow-sm cursor-pointer hover:border-gallery-slate transition">
+          <div class="w-11 h-11 rounded-full bg-[#ECEEF2] flex items-center justify-center text-gallery-slate shrink-0">
+            <i data-lucide="landmark" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <p class="font-serif font-bold text-[14px] text-gallery-charcoal leading-snug truncate">${m.name}</p>
+            <p class="text-[11px] text-gallery-muted mt-0.5 truncate">${m.name_zh || m.city || ''} ${m.distance ? '· ' + m.distance : ''}</p>
+          </div>
+        </div>
+      `).join('');
+      safeCreateIcons();
+    }
+
+    window.locateNearbyMuseums = function () {
+      const btn = document.getElementById('gps-locate-btn');
+      if (!navigator.geolocation) {
+        showToast('此瀏覽器不支援 GPS 定位');
+        return;
+      }
+      if (btn) btn.querySelector('span').textContent = '定位中...';
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const { latitude, longitude } = pos.coords;
+          showToast(`已定位 (${latitude.toFixed(2)}, ${longitude.toFixed(2)})`);
+          const activeKey = (aiConfig.keys[aiConfig.provider] || '').trim();
+          if (activeKey && aiConfig.provider === 'gemini') {
+            try {
+              const prompt = `List 4 real art museums near GPS coordinates latitude ${latitude}, longitude ${longitude}. Return ONLY valid JSON array: [{"name":"English Name","name_zh":"繁體中文名","city":"District/City","distance":"approx km"}]`;
+              const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(aiConfig.model)}:generateContent?key=${encodeURIComponent(activeKey)}`;
+              const resp = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  contents: [{ role: 'user', parts: [{ text: prompt }] }],
+                  generationConfig: { responseMimeType: 'application/json' }
+                })
+              });
+              if (resp.ok) {
+                const data = await resp.json();
+                const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
+                const parsed = JSON.parse(stripJsonFences(text));
+                if (Array.isArray(parsed) && parsed.length > 0) {
+                  nearbyMuseums = parsed.map((m, i) => ({ id: 'gps-' + i, ...m }));
+                  renderNearbyMuseums();
+                }
+              }
+            } catch (e) {
+              console.warn('GPS museum lookup failed:', e);
+            }
+          }
+          if (btn) btn.querySelector('span').textContent = '已更新 GPS';
+        },
+        () => {
+          if (btn) btn.querySelector('span').textContent = '使用 GPS';
+          showToast('無法取得 GPS 權限，顯示預設博物館');
+        },
+        { timeout: 8000 }
+      );
+    };
+
+    window.quickOpenMuseum = function (name) {
+      const input = document.getElementById('museum-search-input');
+      if (input) input.value = name;
+      openMuseumModalByName(name);
+    };
+
+    window.searchMuseumExhibitions = function () {
+      const input = document.getElementById('museum-search-input');
+      const query = (input && input.value.trim()) || '';
+      if (!query) {
+        showToast('請輸入博物館名稱');
+        return;
+      }
+      openMuseumModalByName(query);
+    };
+
+    window.openMuseumModalByName = async function (museumName) {
+      const modal = document.getElementById('museum-modal');
+      const nameEl = document.getElementById('museum-modal-name');
+      const metaEl = document.getElementById('museum-modal-meta');
+      const bodyEl = document.getElementById('museum-modal-body');
+
+      nameEl.textContent = museumName;
+      metaEl.textContent = '展覽與館藏資訊 · Exhibitions & Works';
+      modal.classList.remove('hidden');
+
+      const preset = DEFAULT_MUSEUMS.find((m) => m.name.toLowerCase() === museumName.toLowerCase() || (m.name_zh && m.name_zh === museumName));
+      const activeKey = (aiConfig.keys[aiConfig.provider] || '').trim();
+
+      if (activeKey && aiConfig.provider === 'gemini') {
+        bodyEl.innerHTML = `<div class="py-10 text-center text-xs text-gallery-muted"><div class="w-6 h-6 border-2 border-gallery-border border-t-gallery-navy rounded-full animate-spin mx-auto mb-3"></div>正在向 AI 查詢「${museumName}」目前及即將舉行的展覽與畫作...</div>`;
+        try {
+          const today = new Date().toISOString().slice(0, 10);
+          const prompt = `Provide current or upcoming exhibitions and highlighted artworks at "${museumName}" (reference date: ${today}). Return ONLY valid JSON:
+{
+  "museum_zh": "繁體中文館名",
+  "city": "City, Country",
+  "exhibitions": [
+    { "title": "Exhibition title", "status": "正在展出 / 即將舉行 / 常設展", "period": "Date range", "works": ["Notable Artwork 1 (Artist)", "Notable Artwork 2 (Artist)"] }
+  ]
+}`;
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(aiConfig.model)}:generateContent?key=${encodeURIComponent(activeKey)}`;
+          const resp = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts: [{ text: prompt }] }],
+              generationConfig: { responseMimeType: 'application/json' }
+            })
+          });
+          if (resp.ok) {
+            const data = await resp.json();
+            const parsed = JSON.parse(stripJsonFences(data.candidates?.[0]?.content?.parts?.[0]?.text || '{}'));
+            metaEl.textContent = `${parsed.museum_zh || ''} ${parsed.city ? '· ' + parsed.city : ''}`.trim() || '展覽與館藏資訊';
+            renderMuseumExhibitionsBody(bodyEl, parsed.exhibitions || []);
+            return;
+          }
+        } catch (e) {
+          console.warn('Exhibition query failed:', e);
+        }
+      }
+
+      if (preset && preset.exhibitions) {
+        metaEl.textContent = `${preset.name_zh} · ${preset.city}`;
+        renderMuseumExhibitionsBody(bodyEl, preset.exhibitions);
+      } else {
+        bodyEl.innerHTML = `<div class="bg-gallery-card border border-gallery-border rounded-[16px] p-4 text-xs text-gallery-muted leading-relaxed">請先喺「設定」貼上 Gemini API Key，即可即時搜尋 <span class="font-semibold text-gallery-charcoal">${museumName}</span> 的目前展覽、預告與展出畫作。</div>`;
+      }
+      safeCreateIcons();
+    };
+
+    function renderMuseumExhibitionsBody(container, exhibitions) {
+      if (!exhibitions || exhibitions.length === 0) {
+        container.innerHTML = `<p class="text-xs text-gallery-muted py-6 text-center">暫無該館的展覽紀錄。</p>`;
+        return;
+      }
+      container.innerHTML = exhibitions.map((ex) => `
+        <div class="bg-gallery-card border border-gallery-border rounded-[16px] p-4 space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <h4 class="font-serif font-bold text-sm text-gallery-charcoal">${ex.title}</h4>
+            <span class="px-2 py-0.5 rounded-full bg-gallery-soft text-[10px] font-semibold text-gallery-slate shrink-0">${ex.status || '展覽'}</span>
+          </div>
+          ${ex.period ? `<p class="text-[11px] text-gallery-muted">${ex.period}</p>` : ''}
+          ${Array.isArray(ex.works) && ex.works.length > 0 ? `
+            <div class="pt-2 border-t border-gallery-border">
+              <p class="text-[10px] font-semibold text-gallery-slate uppercase mb-1">重點展出畫作</p>
+              <ul class="space-y-1 text-xs text-gallery-charcoal list-disc list-inside">
+                ${ex.works.map((w) => `<li>${w}</li>`).join('')}
+              </ul>
+            </div>
+          ` : ''}
+        </div>
+      `).join('');
+    }
+
+    window.closeMuseumModal = function () {
+      document.getElementById('museum-modal').classList.add('hidden');
+    };
+
+    function renderDiscover() {
+      const container = document.getElementById('discover-list');
+      if (!container) return;
+      container.innerHTML = DISCOVER_ARTWORKS.map((item) => `
+        <div onclick="openDiscoverArtwork('${item.id}')" class="bg-gallery-card border border-gallery-border rounded-[20px] overflow-hidden cursor-pointer hover:shadow-md transition">
+          <div class="w-full h-56 bg-[#ECECE8]">
+            <img src="${item.image}" onerror="this.src='https://placehold.co/800x500/2C3E50/FFFFFF?text=${encodeURIComponent(item.title_en)}'" class="w-full h-full object-cover" />
+          </div>
+          <div class="p-4 flex items-center justify-between gap-3">
+            <div class="flex items-start gap-3.5 min-w-0">
+              <span class="text-sm font-bold text-gallery-muted mt-0.5">${item.rank}</span>
+              <div class="min-w-0">
+                <h4 class="font-serif font-bold text-lg text-gallery-charcoal leading-tight truncate">${item.title_en}</h4>
+                <p class="text-xs text-gallery-muted mt-1 truncate">${item.artist_en} · ${item.year}</p>
+                <p class="text-[11px] text-gallery-slate mt-0.5 truncate">${item.museum}</p>
+              </div>
+            </div>
+            <i data-lucide="chevron-right" class="w-5 h-5 text-gallery-muted shrink-0"></i>
+          </div>
+        </div>
+      `).join('');
+      safeCreateIcons();
+    }
+
+    window.switchTab = function (tab) {
+      document.querySelectorAll('.tab-content').forEach((el) => el.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        btn.classList.remove('text-gallery-charcoal');
+        btn.classList.add('text-gallery-muted');
+      });
+      const activeBtn = document.getElementById(`nav-${tab}`);
+      activeBtn.classList.remove('text-gallery-muted');
+      activeBtn.classList.add('text-gallery-charcoal');
+
+      if (tab === 'scan') {
+        startCamera(false);
+      } else if (cameraStream) {
+        cameraStream.getTracks().forEach((t) => t.stop());
+        cameraStream = null;
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.setCollectionSubTab = function (sub) {
+      ['library', 'visits', 'sets'].forEach((s) => {
+        const btn = document.getElementById(`subtab-${s}`);
+        btn.className = s === sub
+          ? 'subtab-btn flex-1 py-2 text-xs font-semibold rounded-[11px] bg-white text-gallery-charcoal shadow-sm transition'
+          : 'subtab-btn flex-1 py-2 text-xs font-medium rounded-[11px] text-gallery-muted transition';
+      });
+      const lib = document.getElementById('collection-library-view');
+      const other = document.getElementById('collection-other-view');
+      if (sub === 'library') {
+        lib.classList.remove('hidden');
+        other.classList.add('hidden');
+      } else {
+        lib.classList.add('hidden');
+        other.classList.remove('hidden');
+        document.getElementById('other-view-title').textContent = sub === 'visits' ? '你的參觀紀錄' : '自訂收藏集';
+      }
+    };
+
+    window.toggleSortOrder = function () {
+      currentSortDesc = !currentSortDesc;
+      renderCollection();
+      showToast(currentSortDesc ? '依最新掃描排序' : '依最早掃描排序');
+    };
+
+    window.toggleCollectionView = function () {
+      currentViewMode = currentViewMode === 'list' ? 'grid' : 'list';
+      document.getElementById('view-toggle-icon').setAttribute('data-lucide', currentViewMode === 'list' ? 'layout-grid' : 'list');
+      renderCollection();
+    };
+
+    window.setDiscoverRange = function (range) {
+      const b30 = document.getElementById('disc-30d');
+      const ball = document.getElementById('disc-all');
+      if (range === '30d') {
+        b30.className = 'flex-1 py-2 text-xs font-semibold rounded-[11px] bg-white text-gallery-charcoal shadow-sm transition';
+        ball.className = 'flex-1 py-2 text-xs font-medium rounded-[11px] text-gallery-muted transition';
+      } else {
+        ball.className = 'flex-1 py-2 text-xs font-semibold rounded-[11px] bg-white text-gallery-charcoal shadow-sm transition';
+        b30.className = 'flex-1 py-2 text-xs font-medium rounded-[11px] text-gallery-muted transition';
+      }
+    };
+
+    window.openArtworkDetailById = function (id) {
+      if (id === 'hero-delacroix') {
+        const hero = currentHeroArtwork || HERO_ARTWORK;
+        openArtworkModal(hero, !artworks.some((a) => a.id === hero.id));
+        return;
+      }
+      const found = artworks.find((a) => a.id === id);
+      if (found) openArtworkModal(found, false);
+    };
+
+    window.openDiscoverArtwork = function (id) {
+      const found = DISCOVER_ARTWORKS.find((a) => a.id === id);
+      if (found) openArtworkModal(found, !artworks.some((a) => a.id === found.id));
+    };
+
+    function openArtworkModal(art, isNew = false) {
+      currentModalArtwork = { ...art };
+      const hasOfficial = !!(art.officialImage && art.officialImage.trim());
+      document.getElementById('modal-img').src = art.image;
+      document.getElementById('modal-official-url').value = art.officialImage || '';
+      document.getElementById('modal-museum').textContent = art.museum || '';
+      document.getElementById('modal-title-en').textContent = art.title_en || 'Untitled';
+      document.getElementById('modal-title-zh').textContent = art.title_zh || '';
+      document.getElementById('modal-title-orig').textContent = art.title_original && art.title_original !== art.title_en ? art.title_original : '';
+      document.getElementById('modal-artist-en').textContent = art.artist_en || 'Unknown Artist';
+      document.getElementById('modal-artist-zh').textContent = art.artist_zh || '';
+      document.getElementById('modal-artist-orig').textContent = art.artist_original && art.artist_original !== art.artist_en ? art.artist_original : '';
+      document.getElementById('modal-year').textContent = art.year || '—';
+      document.getElementById('modal-photo-date').value = art.photoDate || new Date().toISOString().slice(0, 10);
+      document.getElementById('modal-current-museum').textContent = art.current_museum || art.museum || '未提供';
+      document.getElementById('modal-visited-museum').textContent = art.visited_museum_guess || art.museum || '待比對';
+      document.getElementById('modal-desc-zh').textContent = art.description_zh || '暫無中文描述。';
+      document.getElementById('modal-desc-en').textContent = art.description_en || 'No English description available.';
+      document.getElementById('modal-notes').value = art.notes || '';
+      document.getElementById('modal-save-label').textContent = isNew ? '儲存至收藏' : '更新筆記';
+      document.getElementById('modal-delete-btn').classList.toggle('hidden', isNew);
+      document.getElementById('modal-img-toggle').classList.toggle('hidden', !hasOfficial);
+      switchModalImage('user');
+      document.getElementById('artwork-modal').classList.remove('hidden');
+      safeCreateIcons();
+    }
+
+    window.switchModalImage = function (mode) {
+      if (!currentModalArtwork) return;
+      const imgEl = document.getElementById('modal-img');
+      const btnUser = document.getElementById('toggle-user-img');
+      const btnOff = document.getElementById('toggle-official-img');
+      if (mode === 'official' && currentModalArtwork.officialImage) {
+        imgEl.src = currentModalArtwork.officialImage;
+        btnOff.className = 'px-2.5 py-1 rounded-full bg-white text-black transition';
+        btnUser.className = 'px-2.5 py-1 rounded-full text-white/80 hover:text-white transition';
+      } else {
+        imgEl.src = currentModalArtwork.image;
+        btnUser.className = 'px-2.5 py-1 rounded-full bg-white text-black transition';
+        btnOff.className = 'px-2.5 py-1 rounded-full text-white/80 hover:text-white transition';
+      }
+    };
+
+    window.updateOfficialImagePreview = function () {
+      if (!currentModalArtwork) return;
+      const url = document.getElementById('modal-official-url').value.trim();
+      currentModalArtwork.officialImage = url;
+      document.getElementById('modal-img-toggle').classList.toggle('hidden', !url);
+      if (url) switchModalImage('official');
+      else switchModalImage('user');
+    };
+
+    window.searchOfficialImage = function () {
+      if (!currentModalArtwork) return;
+      const q = encodeURIComponent(`${currentModalArtwork.title_en || ''} ${currentModalArtwork.artist_en || ''} painting`);
+      window.open(`https://www.google.com/search?tbm=isch&q=${q}`, '_blank');
+    };
+
+    window.closeArtworkModal = function () {
+      document.getElementById('artwork-modal').classList.add('hidden');
+      currentModalArtwork = null;
+    };
+
+    window.saveCurrentModalArtwork = function () {
+      if (!currentModalArtwork) return;
+      currentModalArtwork.notes = document.getElementById('modal-notes').value.trim();
+      currentModalArtwork.officialImage = document.getElementById('modal-official-url').value.trim();
+      currentModalArtwork.photoDate = document.getElementById('modal-photo-date').value;
+      if (!currentModalArtwork.createdAt) currentModalArtwork.createdAt = Date.now();
+      const existingIdx = artworks.findIndex((a) => a.id === currentModalArtwork.id);
+      if (existingIdx >= 0) artworks[existingIdx] = { ...currentModalArtwork };
+      else artworks.unshift({ ...currentModalArtwork });
+      persistCollection();
+      renderAll();
+      closeArtworkModal();
+      showToast('已儲存至你的博物館收藏');
+    };
+
+    window.deleteCurrentModalArtwork = function () {
+      if (!currentModalArtwork) return;
+      artworks = artworks.filter((a) => a.id !== currentModalArtwork.id);
+      persistCollection();
+      renderAll();
+      closeArtworkModal();
+      showToast('已從收藏移除');
+    };
+
+    window.openSettingsModal = function () {
+      populateAiSettingsUI();
+      document.getElementById('settings-modal').classList.remove('hidden');
+      safeCreateIcons();
+    };
+    window.closeSettingsModal = function () {
+      document.getElementById('settings-modal').classList.add('hidden');
+    };
+
+    window.exportCollectionBackup = function () {
+      const dataStr = JSON.stringify(artworks, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `artscanner-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('已匯出備份檔，可直接上傳至 Google Drive');
+    };
+
+    window.importCollectionBackup = function (event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (!Array.isArray(imported)) throw new Error('格式無效');
+          const existingIds = new Set(artworks.map((a) => a.id));
+          let addedCount = 0;
+          imported.forEach((item) => {
+            if (item && item.id && !existingIds.has(item.id)) {
+              artworks.push(item);
+              addedCount++;
+            }
+          });
+          persistCollection();
+          renderAll();
+          showToast(`成功匯入 ${addedCount} 件作品！`);
+        } catch (err) {
+          showToast('匯入失敗：請選擇有效的 .json 備份檔');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    };
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', loadState);
+    } else {
+      loadState();
+    }
+  </script>
+</body>
+</html>
